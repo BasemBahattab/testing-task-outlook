@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Task Manager for Outlook</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 15px;
+            background: #f8f9fa;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #0078d4;
+            padding-bottom: 15px;
+        }
+        
+        .header h2 {
+            margin: 0;
+            color: #0078d4;
+            font-size: 18px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #0078d4;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .task-form {
+            display: none;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #0078d4;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .form-group input, 
+        .form-group select, 
+        .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-group textarea {
+            height: 60px;
+            resize: vertical;
+        }
+        
+        .assignee-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+        }
+        
+        .assignee-tag {
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .assignee-tag .remove {
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .task-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .task-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        
+        .task-item:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .task-header {
+            display: flex;
+            justify-content: between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+        
+        .task-title {
+            font-weight: bold;
+            color: #212529;
+            margin: 0 0 5px 0;
+            flex: 1;
+        }
+        
+        .task-status {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-in-progress {
+            background: #cce5ff;
+            color: #004085;
+        }
+        
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .task-meta {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 8px;
+        }
+        
+        .task-assignees {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        
+        .assignee-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #0078d4;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        .task-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+        }
+        
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 11px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .btn-update {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-reassign {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .filter-section {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 6px;
+        }
+        
+        .filter-section select {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+        }
+        
+        .stats-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+        
+        .stat-item {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            border-radius: 4px;
+            background: #f8f9fa;
+        }
+        
+        .stat-number {
+            font-weight: bold;
+            font-size: 16px;
+            color: #0078d4;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 10px 15px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .notification.success {
+            background: #28a745;
+        }
+        
+        .notification.info {
+            background: #17a2b8;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .email-context {
+            background: #e7f3ff;
+            border: 1px solid #bee5eb;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+        
+        .email-context strong {
+            color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>📋 Enhanced Task Manager</h2>
+            <div class="email-context" id="emailContext">
+                <strong>Email Context:</strong> <span id="emailSubject">Loading...</span><br>
+                <strong>From:</strong> <span id="emailFrom">Loading...</span>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="showTaskForm()">Create Task</button>
+            <button class="btn btn-secondary" onclick="showTaskList()">View Tasks</button>
+        </div>
+        
+        <!-- Task Creation Form -->
+        <div id="taskForm" class="task-form">
+            <div class="form-group">
+                <label for="taskTitle">Task Title *</label>
+                <input type="text" id="taskTitle" placeholder="Enter task title..." />
+            </div>
+            
+            <div class="form-group">
+                <label for="taskDescription">Description</label>
+                <textarea id="taskDescription" placeholder="Task description..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="taskPriority">Priority</label>
+                <select id="taskPriority">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="taskDueDate">Due Date</label>
+                <input type="datetime-local" id="taskDueDate" />
+            </div>
+            
+            <div class="form-group">
+                <label for="assigneeEmail">Assign To (Email)</label>
+                <input type="email" id="assigneeEmail" placeholder="colleague@company.com" />
+                <button type="button" onclick="addAssignee()" style="margin-top: 5px; padding: 5px 10px; background: #0078d4; color: white; border: none; border-radius: 4px; cursor: pointer;">Add Assignee</button>
+                <div id="assigneeList" class="assignee-list"></div>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="createTask()">Create Task</button>
+                <button class="btn btn-secondary" onclick="cancelTaskForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <!-- Task List View -->
+        <div id="taskListView" class="hidden">
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-number" id="pendingCount">0</div>
+                    <div>Pending</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="inProgressCount">0</div>
+                    <div>In Progress</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="completedCount">0</div>
+                    <div>Completed</div>
+                </div>
+            </div>
+            
+            <div class="filter-section">
+                <label for="statusFilter">Filter by Status:</label>
+                <select id="statusFilter" onchange="filterTasks()">
+                    <option value="all">All Tasks</option>
+                    <option value="pending">Pending</option>
+                    <option value="in-progress">In Progress</option>
+                    <option value="completed">Completed</option>
+                </select>
+            </div>
+            
+            <div id="taskList" class="task-list">
+                <!-- Tasks will be dynamically loaded here -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Global variables
+        let tasks = [];
+        let assignees = [];
+        let currentEmailContext = {};
+        
+        // Initialize Office Add-in
+        Office.onReady((info) => {
+            if (info.host === Office.HostType.Outlook) {
+                loadEmailContext();
+                loadTasks();
+                setInterval(refreshTasks, 30000); // Refresh every 30 seconds for real-time updates
+            }
+        });
+        
+        // Load current email context
+        function loadEmailContext() {
+            Office.context.mailbox.item.subject.getAsync((result) => {
+                if (result.status === Office.AsyncResultStatus.Succeeded) {
+                    document.getElementById('emailSubject').textContent = result.value || 'No Subject';
+                    currentEmailContext.subject = result.value;
+                }
+            });
+            
+            Office.context.mailbox.item.from.getAsync((result) => {
+                if (result.status === Office.AsyncResultStatus.Succeeded) {
+                    document.getElementById('emailFrom').textContent = result.value.displayName + ' <' + result.value.emailAddress + '>';
+                    currentEmailContext.from = result.value;
+                }
+            });
+            
+            // Get email body for context
+            Office.context.mailbox.item.body.getAsync(Office.CoercionType.Text, (result) => {
+                if (result.status === Office.AsyncResultStatus.Succeeded) {
+                    currentEmailContext.body = result.value.substring(0, 500) + '...'; // First 500 chars
+                }
+            });
+        }
+        
+        // Show task creation form
+        function showTaskForm() {
+            document.getElementById('taskForm').style.display = 'block';
+            document.getElementById('taskListView').classList.add('hidden');
+            
+            // Pre-fill task title with email subject
+            if (currentEmailContext.subject) {
+                document.getElementById('taskTitle').value = 'Follow-up: ' + currentEmailContext.subject;
+            }
+        }
+        
+        // Show task list
+        function showTaskList() {
+            document.getElementById('taskForm').style.display = 'none';
+            document.getElementById('taskListView').classList.remove('hidden');
+            renderTasks();
+        }
+        
+        // Cancel task form
+        function cancelTaskForm() {
+            document.getElementById('taskForm').style.display = 'none';
+            clearTaskForm();
+        }
+        
+        // Clear task form
+        function clearTaskForm() {
+            document.getElementById('taskTitle').value = '';
+            document.getElementById('taskDescription').value = '';
+            document.getElementById('taskPriority').value = 'medium';
+            document.getElementById('taskDueDate').value = '';
+            document.getElementById('assigneeEmail').value = '';
+            assignees = [];
+            renderAssignees();
+        }
+        
+        // Add assignee
+        function addAssignee() {
+            const email = document.getElementById('assigneeEmail').value.trim();
+            if (email && isValidEmail(email)) {
+                if (!assignees.some(a => a.email === email)) {
+                    const name = email.split('@')[0]; // Simple name extraction
+                    assignees.push({
+                        email: email,
+                        name: name.charAt(0).toUpperCase() + name.slice(1)
+                    });
+                    document.getElementById('assigneeEmail').value = '';
+                    renderAssignees();
+                } else {
+                    showNotification('Assignee already added', 'info');
+                }
+            } else {
+                showNotification('Please enter a valid email address', 'info');
+            }
+        }
+        
+        // Remove assignee
+        function removeAssignee(email) {
+            assignees = assignees.filter(a => a.email !== email);
+            renderAssignees();
+        }
+        
+        // Render assignees
+        function renderAssignees() {
+            const container = document.getElementById('assigneeList');
+            container.innerHTML = '';
+            assignees.forEach(assignee => {
+                const tag = document.createElement('div');
+                tag.className = 'assignee-tag';
+                tag.innerHTML = `
+                    ${assignee.name}
+                    <span class="remove" onclick="removeAssignee('${assignee.email}')">×</span>
+                `;
+                container.appendChild(tag);
+            });
+        }
+        
+        // Create task
+        function createTask() {
+            const title = document.getElementById('taskTitle').value.trim();
+            if (!title) {
+                showNotification('Task title is required', 'info');
+                return;
+            }
+            
+            const task = {
+                id: generateId(),
+                title: title,
+                description: document.getElementById('taskDescription').value,
+                priority: document.getElementById('taskPriority').value,
+                dueDate: document.getElementById('taskDueDate').value,
+                assignees: [...assignees],
+                status: 'pending',
+                createdDate: new Date().toISOString(),
+                emailContext: currentEmailContext,
+                updates: []
+            };
+            
+            tasks.push(task);
+            saveTasks();
+            
+            // Send notification emails to assignees (simulated)
+            task.assignees.forEach(assignee => {
+                console.log(`Notification sent to ${assignee.email} for task: ${task.title}`);
+            });
+            
+            showNotification('Task created successfully!', 'success');
+            cancelTaskForm();
+            
+            // Auto-switch to task list view
+            showTaskList();
+        }
+        
+        // Update task status
+        function updateTaskStatus(taskId, newStatus) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.status = newStatus;
+                task.updates.push({
+                    timestamp: new Date().toISOString(),
+                    action: `Status changed to ${newStatus}`,
+                    user: Office.context.mailbox.userProfile.displayName || 'User'
+                });
+                saveTasks();
+                renderTasks();
+                showNotification(`Task status updated to ${newStatus}`, 'success');
+            }
+        }
+        
+        // Reassign task
+        function reassignTask(taskId) {
+            const newEmail = prompt('Enter new assignee email:');
+            if (newEmail && isValidEmail(newEmail)) {
+                const task = tasks.find(t => t.id === taskId);
+                if (task) {
+                    const name = newEmail.split('@')[0];
+                    task.assignees = [{
+                        email: newEmail,
+                        name: name.charAt(0).toUpperCase() + name.slice(1)
+                    }];
+                    task.updates.push({
+                        timestamp: new Date().toISOString(),
+                        action: `Task reassigned to ${newEmail}`,
+                        user: Office.context.mailbox.userProfile.displayName || 'User'
+                    });
+                    saveTasks();
+                    renderTasks();
+                    showNotification('Task reassigned successfully!', 'success');
+                }
+            }
+        }
+        
+        // Render tasks
+        function renderTasks() {
+            const container = document.getElementById('taskList');
+            const filter = document.getElementById('statusFilter').value;
+            
+            let filteredTasks = tasks;
+            if (filter !== 'all') {
+                filteredTasks = tasks.filter(t => t.status === filter);
+            }
+            
+            container.innerHTML = '';
+            
+            if (filteredTasks.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #6c757d; padding: 20px;">No tasks found</p>';
+                return;
+            }
+            
+            filteredTasks.forEach(task => {
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task-item';
+                
+                const assigneeAvatars = task.assignees.map(assignee => 
+                    `<div class="assignee-avatar" title="${assignee.name} (${assignee.email})">${assignee.name.charAt(0)}</div>`
+                ).join('');
+                
+                const priorityColors = {
+                    low: '#28a745',
+                    medium: '#ffc107', 
+                    high: '#fd7e14',
+                    urgent: '#dc3545'
+                };
+                
+                taskElement.innerHTML = `
+                    <div class="task-header">
+                        <h4 class="task-title">${task.title}</h4>
+                        <span class="task-status status-${task.status}">${task.status.replace('-', ' ')}</span>
+                    </div>
+                    <div class="task-meta">
+                        Priority: <span style="color: ${priorityColors[task.priority]}; font-weight: bold;">${task.priority.toUpperCase()}</span>
+                        ${task.dueDate ? ` | Due: ${new Date(task.dueDate).toLocaleDateString()}` : ''}
+                        <br>Created: ${new Date(task.createdDate).toLocaleDateString()}
+                        ${task.emailContext.subject ? `<br>From Email: "${task.emailContext.subject}"` : ''}
+                    </div>
+                    <div class="task-description" style="margin-bottom: 10px; font-size: 13px; color: #666;">
+                        ${task.description || 'No description'}
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div class="task-assignees">${assigneeAvatars}</div>
+                        <div class="task-actions">
+                            ${task.status === 'pending' ? `<button class="btn-small btn-update" onclick="updateTaskStatus('${task.id}', 'in-progress')">Start</button>` : ''}
+                            ${task.status === 'in-progress' ? `<button class="btn-small btn-update" onclick="updateTaskStatus('${task.id}', 'completed')">Complete</button>` : ''}
+                            <button class="btn-small btn-reassign" onclick="reassignTask('${task.id}')">Reassign</button>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(taskElement);
+            });
+            
+            updateStats();
+        }
+        
+        // Update statistics
+        function updateStats() {
+            const pending = tasks.filter(t => t.status === 'pending').length;
+            const inProgress = tasks.filter(t => t.status === 'in-progress').length;
+            const completed = tasks.filter(t => t.status === 'completed').length;
+            
+            document.getElementById('pendingCount').textContent = pending;
+            document.getElementById('inProgressCount').textContent = inProgress;
+            document.getElementById('completedCount').textContent = completed;
+        }
+        
+        // Filter tasks
+        function filterTasks() {
+            renderTasks();
+        }
+        
+        // Load tasks from storage (simulated)
+        function loadTasks() {
+            const stored = localStorage.getItem('outlookTasks');
+            if (stored) {
+                tasks = JSON.parse(stored);
+            }
+        }
+        
+        // Save tasks to storage (simulated)
+        function saveTasks() {
+            localStorage.setItem('outlookTasks', JSON.stringify(tasks));
+        }
+        
+        // Refresh tasks (simulates real-time updates)
+        function refreshTasks() {
+            // In a real implementation, this would fetch updates from a server
+            renderTasks();
+        }
+        
+        // Utility functions
+        function generateId() {
+            return 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+        
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Initialize default view
+        setTimeout(() => {
+            showTaskList();
+        }, 1000);
+    </script>
+</body>
+</html>
